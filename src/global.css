@@ -12,8 +12,7 @@
 /* import des styles des composants UI */
 @import "./ui/header/style.css";
 @import "./ui/footer/style.css";
-@import "./ui/spinner/style.css";
-@import "./ui/star/style.css";
+
 
 
 :root {
@@ -28,7 +27,6 @@
   --color-purple-500: #a855f7;
   --color-pink-500: #ec4899;
   --color-orange-500: #f97316;
-  --color-dark-bg: #0B1121;
 
   --color-dark-bg: #0B1121;
 
@@ -38,7 +36,18 @@
   --color-primary: var(--color-blue-500);
   --color-success: var(--color-green-500);
   --color-danger: var(--color-red-500);
+
+  --color-ue-comprendre: var(--color-blue-500);
+  --color-ue-concevoir: var(--color-purple-500);
+  --color-ue-exprimer: var(--color-pink-500);
+  --color-ue-developper: var(--color-green-500);
+  --color-ue-entreprendre: var(--color-orange-500);
+
+  --color-status-inactive: #94a3b8;
+  --color-status-progress: var(--color-ue-entreprendre);
+  --color-status-active: #4dff88;
 }
+
 
 
 body,

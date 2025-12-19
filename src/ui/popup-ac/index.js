@@ -6,88 +6,133 @@ export class PopupAC {
         this.root = htmlToDOM(template);
         this.dialog = this.root;
 
-        this.els = {
-            code: this.root.querySelector('#ac-code'),
-            label: this.root.querySelector('#ac-label'),
-            badgeYear: this.root.querySelector('#badge-year'),
-            badgeUE: this.root.querySelector('#badge-ue'),
-            statusText: this.root.querySelector('#status-text'),
-            progressBar: this.root.querySelector('#progress-bar'),
-            radios: this.root.querySelectorAll('input[name="ac-status"]'),
-            btnCancel: this.root.querySelector('#btn-cancel'),
-            btnSave: this.root.querySelector('#btn-save')
-        };
+        this.codeEl = this.root.querySelector('#ac-code');
+        this.labelEl = this.root.querySelector('#ac-label');
+        this.yearBadge = this.root.querySelector('#badge-year');
+        this.ueBadge = this.root.querySelector('#badge-ue');
 
-        this.onSaveCallback = null;
-        this.bindEvents();
+        this.statusText = this.root.querySelector('#status-text');
+        this.progressBar = this.root.querySelector('#progress-bar');
+
+        this.radios = this.root.querySelectorAll('input[name="ac-status"]');
+        this.btnCancel = this.root.querySelector('#btn-cancel');
+        this.btnSave = this.root.querySelector('#btn-save');
+
+        this.commentEl = this.root.querySelector('#ac-comment');
+
+        // File handling
+        this.btnFile = this.root.querySelector('#btn-file');
+        this.inputFile = this.root.querySelector('#input-file');
+        this.fileName = this.root.querySelector('#file-name');
+        this.btnFileDelete = this.root.querySelector('#btn-file-delete');
+
+        this.currentFile = null;
+
+        this.onSave = null;
+
+        this.init();
     }
 
+    // Méthode requise par le contrôleur principal
+    dom() {
+        return this.root;
+    }
 
-    bindEvents() {
-        // Prévisualisation instantanée lors du changement de radio
-        this.els.radios.forEach(radio => {
+    init() {
+        // Events
+        this.btnCancel.addEventListener('click', () => this.close());
+
+        this.dialog.addEventListener('click', (e) => {
+            if (e.target === this.dialog) this.close();
+        });
+
+        this.radios.forEach(radio => {
             radio.addEventListener('change', () => {
-                this.updatePreview(parseInt(radio.value, 10));
+                this.updateStatus(parseInt(radio.value));
             });
         });
 
-        this.els.btnCancel.addEventListener('click', (e) => {
-            e.preventDefault();
-            this.close();
+        // File interaction
+        this.btnFile.addEventListener('click', () => this.inputFile.click());
+
+        this.inputFile.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                this.currentFile = file.name;
+                this.fileName.textContent = file.name;
+                this.fileName.className = "text-xs text-white truncate max-w-[200px]";
+                this.btnFileDelete.classList.remove('hidden');
+            }
         });
 
-        // Fermeture sur clic backdrop
-        this.dialog.addEventListener('click', (e) => {
-            const rect = this.dialog.getBoundingClientRect();
-            const isInDialog = (rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
-                rect.left <= e.clientX && e.clientX <= rect.left + rect.width);
-            if (!isInDialog) this.close();
+        this.btnFileDelete.addEventListener('click', () => {
+            this.currentFile = null;
+            this.inputFile.value = "";
+            this.fileName.textContent = "Aucun fichier selectionné";
+            this.fileName.className = "text-xs text-gray-500 italic truncate max-w-[200px]";
+            this.btnFileDelete.classList.add('hidden');
         });
 
-        this.els.btnSave.addEventListener('click', (e) => {
-            e.preventDefault();
-            const selected = Array.from(this.els.radios).find(r => r.checked);
-            if (selected && this.onSaveCallback) {
-                this.onSaveCallback(parseInt(selected.value, 10));
+        this.btnSave.addEventListener('click', () => {
+            const selected = Array.from(this.radios).find(r => r.checked);
+            if (selected && this.onSave) {
+                // Return object with status, comment, file
+                this.onSave({
+                    status: parseInt(selected.value),
+                    comment: this.commentEl.value,
+                    file: this.currentFile
+                });
             }
             this.close();
         });
     }
 
-    dom() {
-        return this.root;
-    }
+    open(data, currentData, callback) {
+        // data = { ac, niveau, competence }
+        // currentData = { status, comment, file } 
+        const { ac, niveau, competence } = data;
 
-    /**
-     * @param {Object} context - { ac, niveau, competence }
-     * @param {number} currentStatus
-     * @param {function} onSave
-     */
-    open(context, currentStatus, onSave) {
-        // Remplir les infos
-        const { ac, niveau, competence } = context;
+        this.codeEl.textContent = ac.code;
+        this.labelEl.textContent = ac.libelle;
+        this.yearBadge.textContent = niveau.annee;
+        this.ueBadge.textContent = competence.nom_court;
 
-        this.els.code.textContent = ac.code;
-        this.els.label.textContent = ac.libelle;
+        let status = 0;
+        let comment = "";
+        let file = null;
 
-        // Année
-        this.els.badgeYear.textContent = niveau.annee;
-        this.updateYearStyle(niveau.annee);
+        if (typeof currentData === 'object' && currentData !== null) {
+            status = currentData.status || 0;
+            comment = currentData.comment || "";
+            file = currentData.file || null;
+        } else if (typeof currentData === 'number') {
+            status = currentData;
+        }
 
-        // UE / Compétence
-        this.els.badgeUE.textContent = competence.nom_court;
-
-        // Reset inputs
-        this.els.radios.forEach(r => {
-            r.checked = parseInt(r.value, 10) === currentStatus;
+        this.radios.forEach(r => {
+            r.checked = parseInt(r.value) === status;
         });
 
-        // Update UI initiale
-        this.updatePreview(currentStatus);
+        this.commentEl.value = comment;
+        this.currentFile = file;
 
-        this.onSaveCallback = onSave;
+        if (file) {
+            this.fileName.textContent = file;
+            this.fileName.className = "text-xs text-white truncate max-w-[12.5rem]";
+            this.btnFileDelete.classList.remove('hidden');
+        } else {
+            this.fileName.textContent = "Aucun fichier selectionné";
+            this.fileName.className = "text-xs text-gray-500 italic truncate max-w-[12.5rem]";
+            this.btnFileDelete.classList.add('hidden');
+        }
 
-        if (typeof this.dialog.showModal === "function") {
+        this.onSave = callback;
+
+        // Mise à jour visuelle
+        this.updateColors(competence.nom_court);
+        this.updateStatus(status);
+
+        if (this.dialog.showModal) {
             this.dialog.showModal();
         } else {
             this.dialog.setAttribute("open", "");
@@ -95,59 +140,57 @@ export class PopupAC {
     }
 
     close() {
-        if (typeof this.dialog.close === "function") {
+        if (this.dialog.close) {
             this.dialog.close();
         } else {
             this.dialog.removeAttribute("open");
         }
     }
 
-    updatePreview(status) {
+    updateStatus(val) {
         let text = "Non acquis";
-        let progress = "0%";
-        // Gradient colors: Red -> Orange -> Emerald
-        let colorClass = "from-red-500 to-red-600";
+        let width = "w-0";
+        let color = "bg-[var(--color-red-500)]";
 
-        if (status === 1) {
-            text = "En cours d'acquisition";
-            progress = "50%";
-            colorClass = "from-orange-500 to-orange-600";
-        } else if (status === 2) {
+        if (val === 1) {
+            text = "En cours";
+            width = "w-1/2";
+            color = "bg-[var(--color-orange-500)]";
+        } else if (val === 2) {
             text = "Acquis";
-            progress = "100%";
-            colorClass = "from-emerald-500 to-emerald-600";
+            width = "w-full";
+            color = "bg-[var(--color-green-500)]";
         }
 
-        this.els.statusText.textContent = text;
-        this.els.progressBar.style.width = progress;
-
-        // Reset classes
-        this.els.progressBar.className = `h-full rounded-full bg-gradient-to-r w-0 transition-all duration-500 ease-out ${colorClass}`;
-
-        // Force reflow pour l'animation (hack)
-        setTimeout(() => {
-            this.els.progressBar.style.width = progress;
-        }, 10);
+        this.statusText.textContent = text;
+        this.progressBar.className = `h-full rounded-full transition-all duration-500 ease-out ${width} ${color}`;
     }
 
-    updateYearStyle(year) {
-        // Simple mapping couleur par année
-        let color = "#94A3B8"; // Default slate
-        let borderColor = "#475569";
+    updateColors(ueName) {
+        let colorClass = "text-gray-400";
+        let borderClass = "border-gray-700";
 
-        if (year === "BUT1") {
-            color = "#06B6D4"; // Cyan
-            borderColor = "rgba(6, 182, 212, 0.5)";
-        } else if (year === "BUT2") {
-            color = "#A855F7"; // Purple
-            borderColor = "rgba(168, 85, 247, 0.5)";
-        } else if (year === "BUT3") {
-            color = "#EC4899"; // Pink
-            borderColor = "rgba(236, 72, 153, 0.5)";
+        const name = ueName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        if (name === 'comprendre') {
+            colorClass = "text-[var(--color-ue-comprendre)]";
+            borderClass = "border-[var(--color-ue-comprendre)]";
+        } else if (name === 'concevoir') {
+            colorClass = "text-[var(--color-ue-concevoir)]";
+            borderClass = "border-[var(--color-ue-concevoir)]";
+        } else if (name === 'exprimer') {
+            colorClass = "text-[var(--color-ue-exprimer)]";
+            borderClass = "border-[var(--color-ue-exprimer)]";
+        } else if (name === 'developper') {
+            colorClass = "text-[var(--color-ue-developper)]";
+            borderClass = "border-[var(--color-ue-developper)]";
+        } else if (name === 'entreprendre') {
+            colorClass = "text-[var(--color-ue-entreprendre)]";
+            borderClass = "border-[var(--color-ue-entreprendre)]";
         }
 
-        this.els.badgeYear.style.color = color;
-        this.els.badgeYear.style.borderColor = borderColor;
-        this.els.code.style.color = color; // Code couleur de l'année aussi
+        this.codeEl.className = `text-3xl font-black tracking-tight mb-2 ${colorClass}`;
+
+        this.yearBadge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase bg-gray-800 tracking-wider border ${colorClass} ${borderClass}`;
     }
 }

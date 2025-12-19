@@ -43,13 +43,18 @@ class PlaneteView {
 
     /**
      * Récupère le groupe principal du système (Orbites, Soleil, Etiquettes).
-     * Ne contient PAS les bouteilles planètes (qui sont des frères).
      */
     getSystem() {
         return this.root.querySelector('#Icon');
     }
 
+    getRocket() {
+        return this.root.querySelector('#fusee_container');
+    }
 
+    getRocketFire() {
+        return this.root.querySelector('#fumee_fusee');
+    }
 
     getSun() {
         return this.root.querySelector('#soleil');
@@ -84,9 +89,13 @@ class PlaneteView {
         return groups;
     }
 
-
-
-
+    getOrbits() {
+        return [
+            this.root.querySelector('#trait_niveau_1'),
+            this.root.querySelector('#trait_niveau_2'),
+            this.root.querySelector('#trait_niveau_3')
+        ];
+    }
 }
 
 export { PlaneteView };

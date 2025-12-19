@@ -45,11 +45,13 @@ class StatsView {
     }
 
     /**
-     * Met à jour les barres de progression
+     * Met à jour les barres de progression et le radar
      * @param {Object} stats 
      */
     update(stats) {
         if (!stats) return;
+
+        this.updateRadar(stats);
 
         for (const [name, data] of Object.entries(stats)) {
             const card = this.root.querySelector(`li[data-competence="${name}"]`);
@@ -63,6 +65,30 @@ class StatsView {
                 if (barEl) barEl.style.width = `${data.percent}%`;
             }
         }
+    }
+
+    updateRadar(stats) {
+        const radarPoly = this.root.querySelector('#radar-data');
+        if (!radarPoly) return;
+
+        const order = ['Comprendre', 'Concevoir', 'Exprimer', 'Développer', 'Entreprendre'];
+        const angles = [-90, -18, 54, 126, 198];
+
+
+        const points = order.map((name, index) => {
+            const stat = stats[name];
+            const percent = stat ? stat.percent : 0;
+
+            const r = (percent / 100) * 100;
+            const angleRad = angles[index] * (Math.PI / 180);
+
+            const x = r * Math.cos(angleRad);
+            const y = r * Math.sin(angleRad);
+
+            return `${x},${y}`;
+        });
+
+        radarPoly.setAttribute('points', points.join(' '));
     }
 }
 
